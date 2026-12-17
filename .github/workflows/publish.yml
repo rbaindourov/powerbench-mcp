@@ -4,16 +4,14 @@ on:
   push:
     tags:
       - "v*"
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build sdist & wheel
+  verify-and-build:
+    name: Verify Quality, Version & Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,6 +21,31 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12 --dev
+
+      - name: Verify tag matches pyproject.toml version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          PKG_VERSION="$(uv run --python 3.12 python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          echo "Tag: $TAG_VERSION | pyproject.toml: $PKG_VERSION"
+          test "$TAG_VERSION" = "$PKG_VERSION"
+
+      - name: Ruff lint & format check
+        run: |
+          uv run --python 3.12 ruff check .
+          uv run --python 3.12 ruff format --check .
+
+      - name: Mypy strict typecheck
+        run: uv run --python 3.12 mypy src tests
+
+      - name: Pytest suite
+        run: uv run --python 3.12 pytest -v
 
       - name: Build distribution artifacts
         run: uv build
@@ -35,7 +58,7 @@ jobs:
 
   pypi-publish:
     name: Publish to PyPI (Trusted Publisher OIDC)
-    needs: [build]
+    needs: [verify-and-build]
     runs-on: ubuntu-latest
     environment:
       name: pypi

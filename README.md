@@ -17,7 +17,7 @@
 ```mermaid
 flowchart LR
     Agent["AI Agent\n(Claude / Cursor / Antigravity / Intersight MCP)"]
-    MCP["FastMCP v1 Server\n(8 Tools · stdio | sse | streamable-http)"]
+    MCP["FastMCP Server\n(8 Tools · stdio | sse | streamable-http)"]
     Audit["AuditLogger\n(Redacted JSONL)"]
     Engine["TelemetryEngine\n(4-Tier Topology · PUE · CO2e · Quality 0–9)"]
 
@@ -264,7 +264,7 @@ Import `dashboards/grafana-sustainability.json` (`uid: "powerbench-sustainabilit
 Reference deployment artifacts are included under [`deploy/`](./deploy/):
 
 - [`deploy/powerbench-mcp.service`](./deploy/powerbench-mcp.service): Hardened native `systemd` unit granting `CAP_DAC_READ_SEARCH` so an unprivileged user can read `/sys/class/powercap/intel-rapl:0/energy_uj` without running the MCP server as `root`.
-- [`deploy/prometheus-scrape.yml`](./deploy/prometheus-scrape.yml): Prometheus `scrape_configs` snippet and `service-registry` JSON payload (`solidstate.local:9199`).
+- [`deploy/prometheus-scrape.yml`](./deploy/prometheus-scrape.yml): Reference Prometheus `scrape_configs` snippet for scraping `/metrics` on `:9199`.
 - [`configs/facility.example.yaml`](./configs/facility.example.yaml): Complete multi-tier facility configuration template.
 
 ---

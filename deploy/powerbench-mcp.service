@@ -1,6 +1,7 @@
-# powerbench-mcp native systemd unit for Linux cluster nodes (e.g. solidstate.local)
+# powerbench-mcp native systemd unit for Linux hosts
 #
 # Install on target host:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin powerbench
 #   sudo mkdir -p /opt/powerbench-mcp /etc/powerbench-mcp
 #   sudo cp configs/facility.example.yaml /etc/powerbench-mcp/facility.yaml
 #   sudo cp deploy/powerbench-mcp.service /etc/systemd/system/powerbench-mcp.service
@@ -10,8 +11,13 @@
 # Security & RAPL Telemetry Note:
 #   Modern Linux kernels protect `/sys/class/powercap/intel-rapl:0/energy_uj` with
 #   mode 0400 root:root (CVE-2020-8694). Granting `CAP_DAC_READ_SEARCH` allows
-#   `powerbench-mcp` running as unprivileged user `robert` to read Intel RAPL
+#   `powerbench-mcp` running as an unprivileged service user to read Intel RAPL
 #   energy counters cleanly without running the entire MCP server as root.
+#
+#   The MCP HTTP endpoint binds to `127.0.0.1:9198` by default so write-capable
+#   actuation tools are never exposed unauthenticated on a LAN/WAN interface.
+#   Place behind an authenticated reverse proxy (mTLS / OAuth2) if remote access
+#   is required.
 
 [Unit]
 Description=PowerBench MCP Server & Prometheus Power/Thermal Exporter
@@ -21,9 +27,10 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=robert
-Group=robert
+User=powerbench
+Group=powerbench
 WorkingDirectory=/opt/powerbench-mcp
+StateDirectory=powerbench-mcp
 
 # Grant read-only bypass for 0400 root:root Intel RAPL energy_uj sysfs counters
 AmbientCapabilities=CAP_DAC_READ_SEARCH
@@ -32,20 +39,19 @@ NoNewPrivileges=true
 
 # Harden filesystem access while preserving config & JSONL audit log paths
 ProtectSystem=strict
-ProtectHome=read-only
+ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/home/robert/.local/state/powerbench-mcp
 
 Environment=PYTHONUNBUFFERED=1
 Environment=POWERBENCH_CONFIG=/etc/powerbench-mcp/facility.yaml
-Environment=POWERBENCH_AUDIT_LOG=/home/robert/.local/state/powerbench-mcp/audit.jsonl
+Environment=POWERBENCH_AUDIT_LOG=/var/lib/powerbench-mcp/audit.jsonl
 
 ExecStart=/opt/powerbench-mcp/.venv/bin/powerbench-mcp \
   --config /etc/powerbench-mcp/facility.yaml \
   --metrics-host 0.0.0.0 \
   --metrics-port 9199 \
   --transport streamable-http \
-  --host 0.0.0.0 \
+  --host 127.0.0.1 \
   --port 9198
 
 Restart=on-failure

@@ -19,7 +19,7 @@ Every design branch deferred from `v0.1.0` (`v1`) is tracked here across four st
 - [ ] **MQTT Environmental & Edge Sensor Driver**: Subscribe to broker topics for rack temperature, humidity, luminosity, and presence sensors.
 - [ ] **MTConnect XML Driver**: Industrial CNC / factory floor energy and utilization telemetry (`/current` XML normalization).
 - [ ] **OpenZWave / Smart Plug Driver**: Edge/lab smart plug power monitoring and switching support.
-- [ ] **Legacy / Niche Hardware Packs**: GE/Lucent DC rectifier plants, HP BladeSystem / IBM IMM / AIX HMC, Alcatel OmniSwitch, ServersCheck dry contacts/relays, Panduit/SynapSense.
+- [ ] **Extended Facility & Legacy Hardware Packs**: DC rectifier plants, blade chassis managers, dry-contact environmental relays, and additional vendor-specific MIB extensions.
 - [ ] **OpenTelemetry (OTLP) + InfluxDB / TIG Stack Exporter**: Native OTLP metrics export alongside Prometheus.
 
 ---
