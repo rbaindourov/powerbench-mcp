@@ -1,0 +1,69 @@
+# powerbench-mcp
+
+> Clean-room Facility Power & Thermal MCP Server, Prometheus/Grafana Telemetry Exporter, and built-in `--mock` fault-injection test bench (Python 3.11+, FastMCP, Pydantic v2, Apache-2.0).
+
+## Overview
+
+`powerbench-mcp` normalizes real-time power, 3-phase electrical load, thermal, battery runtime, and carbon intensity telemetry across heterogeneous data center infrastructure and exposes both an AI-native Model Context Protocol (MCP) tool surface and a Prometheus `/metrics` exporter.
+
+## 4-Tier Facility Topology
+
+1. **Site / Facility** (`Site`): `site_id`, `name`, `region_zone`, `facility_overhead_watts`, `default_carbon_intensity_gco2_kwh`
+2. **Rack / Row** (`Rack`): `rack_id`, `site_id`, `name`, `row`, `rated_kw`, `cooling_overhead_ratio`, computed `pue_estimate`
+3. **Device** (`Device`): `ups`, `pdu`, `server`, `switch`, `linux_host` with explicit `power_role` (`it_load`, `distribution`, `ups`, `network`) to prevent double-counting
+4. **Sub-component** (`SubComponent`): `phase` (`L1`/`L2`/`L3`), `outlet`, `blade`, `inlet_sensor`, `psu`, `battery`, `rapl_domain`
+
+Every `TelemetryReading` includes normalized units (`watts`, `va`, `kwh`, `volts`, `amps`, `power_factor`, `frequency_hz`, `temp_c`, `humidity_pct`, `battery_charge_pct`, `battery_runtime_sec`, `carbon_intensity_gco2_kwh`, `estimated_co2e_kg_hr`) and a `quality_score` (`0`–`9`, where `9` = live direct, `8` = live aggregated, `7` = derived, `5` = fallback protocol, `2` = cached stale, `1` = simulated, `0` = unavailable).
+
+## Supported Live Drivers
+
+- `ups_snmp`: RFC 1628 `UPS-MIB` + APC `PowerNet-MIB` + Eaton `XUPS-MIB`
+- `pdu_smart`: Raritan PDU2 (HTTPS JSON-RPC with automatic `PDU2-MIB` SNMP fallback) and ServerTech Sentry3 (`Sentry3-MIB`)
+- `redfish_bmc`: DMTF Redfish `/redfish/v1/Chassis/.../Power` & `Thermal`, `ComputerSystem.Reset`, and power capping (`PATCH` with `ETag`)
+- `cisco_switch`: `ENTITY-MIB` / `CISCO-ENTITY-FRU-CONTROL-MIB` / `CISCO-ENVMON-MIB` + Cisco NX-API REST + Electricity Maps CO2e enrichment
+- `linux_host`: Linux `/sys/class/powercap` (Intel RAPL), `/sys/class/hwmon`, and optional `ipmitool`
+
+## MCP Tools (All 8 Enabled by Default, JSONL Audit Logged)
+
+### Read / Discovery / Diagnostics
+- `list_devices(rack_id=None, device_type=None)`: List inventory with capabilities and roles.
+- `get_power_telemetry(device_id)`: Read normalized device power, 3-phase currents, thermal, CO2e, and quality score.
+- `get_rack_rollup(rack_id)`: Aggregate rack IT/facility watts, PUE estimate, L1/L2/L3 phase imbalance, max temp, UPS runtime, and CO2e.
+- `diagnose_device(device_id)`: Connectivity check, threshold breaches, battery health, and remediation recommendations.
+
+### Write / Control (Audit Logged to JSONL)
+- `set_pdu_outlet_state(device_id, outlet_id, state)`: Switch PDU outlet `"on"`, `"off"`, or `"cycle"` (1-based `outlet_id`).
+- `set_server_power_state(device_id, action)`: Redfish power control (`"on"`, `"graceful_shutdown"`, `"force_restart"`).
+- `set_power_cap(device_id, watts)`: Apply power limit via Redfish `PowerControl` or host RAPL.
+
+### Fault-Injection Simulator (`--mock` mode only)
+- `inject_fault(scenario)`: Trigger deterministic scenarios:
+  - `normal` / `reset`: Restore baseline across all 6 mock devices.
+  - `mains_failure`: Switch UPS to battery with decreasing runtime and `UPS_ON_BATTERY` critical alarm.
+  - `phase_imbalance`: Overload `L1` on 3-phase PDU (`>130%` imbalance, `PHASE_OVERLOAD_L1` critical alarm).
+  - `ai_gpu_ramp`: Spike rack IT load from ~4.2 kW to ~18.1 kW (`HIGH_RACK_LOAD` / `AI_WORKLOAD_SURGE`).
+  - `thermal_runaway`: Push temperatures past 32 C warning and 38 C critical ASHRAE thresholds.
+  - `snmp_timeout_fallback`: Simulate Raritan HTTPS JSON-RPC timeout failing over to SNMP (`quality_score=5`).
+
+## Prometheus Metrics (`/metrics` and `/health`)
+
+- `powerbench_watts{site, rack, device_id, device_type, power_role, sensor, quality}`
+- `powerbench_phase_amps{site, rack, device_id, device_type, phase, quality}`
+- `powerbench_ups_runtime_seconds{site, rack, device_id, quality}`
+- `powerbench_temp_celsius{site, rack, device_id, device_type, sensor, quality}`
+- `powerbench_co2e_grams_per_hour{site, rack, device_id, device_type, power_role, quality}`
+- `powerbench_data_quality_score{site, rack, device_id}`
+- `powerbench_rack_pue_ratio{site, rack}`
+
+## Quickstart Commands
+
+```bash
+# 30-second zero-hardware mock MCP server over stdio
+uvx powerbench-mcp --mock
+
+# Mock MCP over streamable-http + Prometheus /metrics exporter
+uvx powerbench-mcp --mock --transport streamable-http --port 9198 --metrics-port 9199
+
+# Live facility config
+uv run powerbench-mcp --config configs/facility.example.yaml --metrics-port 9199
+```

@@ -1,0 +1,45 @@
+# Reference Prometheus scrape configuration and Service Registry payload for powerbench-mcp.
+#
+# Option A: Static Prometheus scrape config (e.g. on prometheus.local)
+# Add the `scrape_configs` job below to `prometheus.yml` and reload Prometheus
+# (`curl -X POST http://prometheus.local/-/reload` or `systemctl reload prometheus`).
+#
+# Option B: Dynamic Service Registry (cluster-http-sd via http://registry.local)
+# Register the `solidstate.local:9199` exporter with the catalog JSON payload at the
+# bottom of this file so `cluster-http-sd` automatically discovers `/metrics`.
+
+scrape_configs:
+  - job_name: "powerbench-mcp"
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    metrics_path: "/metrics"
+    scheme: http
+    static_configs:
+      - targets:
+          - "solidstate.local:9199"
+        labels:
+          site: "site-dc1"
+          node: "solidstate"
+          service: "powerbench-mcp"
+
+# ---------------------------------------------------------------------------
+# Option B: Service Registry Registration Payload (http://registry.local)
+#
+# Execute on control plane or deploy hook:
+#   curl -fsS -X POST http://registry.local/v1/catalog/register \
+#     -H "Content-Type: application/json" \
+#     -d '{
+#       "name": "powerbench-mcp",
+#       "node": "solidstate",
+#       "host": "solidstate.local",
+#       "port": 9199,
+#       "healthUrl": "http://solidstate.local:9199/health",
+#       "metadata": {
+#         "prometheusMetrics": true,
+#         "prometheusJob": "powerbench-mcp",
+#         "metricsPath": "/metrics",
+#         "mcpEndpoint": "http://solidstate.local:9198/mcp",
+#         "transport": "streamable-http"
+#       }
+#     }'
+# ---------------------------------------------------------------------------

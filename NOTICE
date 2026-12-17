@@ -1,0 +1,17 @@
+powerbench-mcp
+Copyright 2026 Robert Baindourov (https://github.com/rbaindourov/powerbench-mcp)
+
+This product includes software developed by Robert Baindourov and contributors,
+licensed under the Apache License, Version 2.0.
+
+Clean-Room Implementation Notice:
+All modules, protocol drivers, schemas, simulators, and test fixtures in
+powerbench-mcp are original clean-room implementations authored from publicly
+available standards and vendor specifications, including:
+- IETF RFC 1628 (UPS-MIB) and RFC 4133 (ENTITY-MIB)
+- DMTF Redfish Specification (DSP0266 / Power & Thermal Schemas)
+- Public vendor MIB definitions (APC PowerNet-MIB, Eaton XUPS-MIB,
+  Raritan PDU2-MIB, ServerTech Sentry3-MIB, Cisco ENTITY-FRU-CONTROL-MIB /
+  ENVMON-MIB) and Cisco NX-API REST JSON interfaces
+- Linux kernel sysfs powercap (RAPL) and hwmon interfaces, and IPMI DCMI/SDR
+- Public Electricity Maps v3 Carbon Intensity API

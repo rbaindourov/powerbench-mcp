@@ -1,0 +1,162 @@
+site:
+  site_id: "site-dc1"
+  name: "Primary Facility"
+  region_zone: "US-CAL-CISO"
+  facility_overhead_watts: 400.0
+  default_carbon_intensity_gco2_kwh: 320.0
+
+racks:
+  - rack_id: "rack-a1"
+    site_id: "site-dc1"
+    name: "Rack A1 (AI Compute)"
+    row: "A"
+    rated_kw: 20.0
+    cooling_overhead_ratio: 0.28
+  - rack_id: "rack-b1"
+    site_id: "site-dc1"
+    name: "Rack B1 (Cluster Compute)"
+    row: "B"
+    rated_kw: 15.0
+    cooling_overhead_ratio: 0.25
+
+devices:
+  - device_id: "ups-apc-01"
+    site_id: "site-dc1"
+    rack_id: "rack-a1"
+    name: "APC Smart-UPS 10kVA"
+    device_type: "ups"
+    driver: "ups_snmp"
+    vendor: "apc"
+    model: "Smart-UPS SRT 10000"
+    host: "ups-a1.lab.local"
+    power_role: "ups"
+    rated_watts: 10000.0
+    capabilities: ["measure_power", "battery_telemetry", "thermal"]
+    metadata:
+      snmp_version: "2c"
+      snmp_port: 161
+      snmp_community: "public"
+      snmp_timeout: 2.0
+      snmp_retries: 1
+
+  - device_id: "pdu-raritan-01"
+    site_id: "site-dc1"
+    rack_id: "rack-a1"
+    name: "Raritan PX3 3-Phase PDU"
+    device_type: "pdu"
+    driver: "pdu_smart"
+    vendor: "raritan"
+    model: "PX3-5493V"
+    host: "pdu-raritan-a1.lab.local"
+    power_role: "distribution"
+    rated_watts: 17300.0
+    capabilities: ["measure_power", "three_phase", "outlet_control", "thermal"]
+    metadata:
+      vendor: "raritan"
+      rest_url: "https://pdu-raritan-a1.lab.local"
+      username: "admin"
+      password: "CHANGE_ME"
+      verify_tls: true
+      pdu_id: 1
+      inlet_id: 1
+      snmp_version: "2c"
+      snmp_port: 161
+      snmp_community: "public"
+      snmp_write_community: "private"
+      snmp_timeout: 2.0
+      snmp_retries: 1
+
+  - device_id: "pdu-sentry-01"
+    site_id: "site-dc1"
+    rack_id: "rack-b1"
+    name: "ServerTech Sentry3 3-Phase PDU"
+    device_type: "pdu"
+    driver: "pdu_smart"
+    vendor: "servertech"
+    model: "CW-24V2"
+    host: "pdu-sentry-b1.lab.local"
+    power_role: "distribution"
+    rated_watts: 14400.0
+    capabilities: ["measure_power", "three_phase", "outlet_control", "thermal"]
+    metadata:
+      vendor: "servertech"
+      tower_id: 1
+      infeed_id: 1
+      snmp_version: "2c"
+      snmp_port: 161
+      snmp_community: "public"
+      snmp_write_community: "private"
+      snmp_timeout: 2.0
+      snmp_retries: 1
+
+  - device_id: "srv-gpu-01"
+    site_id: "site-dc1"
+    rack_id: "rack-a1"
+    name: "8xGPU AI Compute Node"
+    device_type: "server"
+    driver: "redfish_bmc"
+    vendor: "supermicro"
+    model: "AS-4125GS-TNRT"
+    host: "bmc-gpu-01.lab.local"
+    power_role: "it_load"
+    rated_watts: 6000.0
+    max_power_cap_watts: 6000.0
+    capabilities: ["measure_power", "redfish_power", "power_cap", "thermal"]
+    metadata:
+      rest_url: "https://bmc-gpu-01.lab.local"
+      username: "redfish-admin"
+      password: "CHANGE_ME"
+      verify_tls: true
+      chassis_id: null
+      system_id: null
+
+  - device_id: "sw-nexus-01"
+    site_id: "site-dc1"
+    rack_id: "rack-a1"
+    name: "Cisco Nexus 93180YC-FX3"
+    device_type: "switch"
+    driver: "cisco_switch"
+    vendor: "cisco"
+    model: "N9K-C93180YC-FX3"
+    host: "nexus-a1.lab.local"
+    power_role: "network"
+    rated_watts: 1100.0
+    capabilities: ["measure_power", "thermal", "carbon_aware"]
+    metadata:
+      nxapi_url: "https://nexus-a1.lab.local/ins"
+      username: "admin"
+      password: "CHANGE_ME"
+      verify_tls: true
+      nominal_voltage: 12.0
+      electricity_maps_zone: "US-CAL-CISO"
+      snmp_version: "2c"
+      snmp_port: 161
+      snmp_community: "public"
+      snmp_timeout: 2.0
+      snmp_retries: 1
+
+  - device_id: "host-linux-01"
+    site_id: "site-dc1"
+    rack_id: "rack-b1"
+    name: "Bare-Metal Xeon Cluster Host"
+    device_type: "linux_host"
+    driver: "linux_host"
+    vendor: "linux"
+    model: "Xeon Bare-Metal"
+    host: "localhost"
+    power_role: "it_load"
+    rated_watts: 300.0
+    max_power_cap_watts: 300.0
+    capabilities: ["measure_power", "power_cap", "thermal", "host_rapl"]
+    metadata:
+      rapl_base_path: "/sys/class/powercap"
+      hwmon_base_path: "/sys/class/hwmon"
+      enable_ipmi: true
+
+carbon:
+  electricity_maps_api_key: null  # or set ELECTRICITY_MAPS_API_KEY
+  zone: "US-CAL-CISO"
+  cache_ttl_sec: 900
+
+poll_interval_sec: 15.0
+audit_log_path: null  # defaults to $POWERBENCH_AUDIT_LOG or ~/.local/state/powerbench-mcp/audit.jsonl

@@ -1,0 +1,59 @@
+# powerbench-mcp native systemd unit for Linux cluster nodes (e.g. solidstate.local)
+#
+# Install on target host:
+#   sudo mkdir -p /opt/powerbench-mcp /etc/powerbench-mcp
+#   sudo cp configs/facility.example.yaml /etc/powerbench-mcp/facility.yaml
+#   sudo cp deploy/powerbench-mcp.service /etc/systemd/system/powerbench-mcp.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now powerbench-mcp.service
+#
+# Security & RAPL Telemetry Note:
+#   Modern Linux kernels protect `/sys/class/powercap/intel-rapl:0/energy_uj` with
+#   mode 0400 root:root (CVE-2020-8694). Granting `CAP_DAC_READ_SEARCH` allows
+#   `powerbench-mcp` running as unprivileged user `robert` to read Intel RAPL
+#   energy counters cleanly without running the entire MCP server as root.
+
+[Unit]
+Description=PowerBench MCP Server & Prometheus Power/Thermal Exporter
+Documentation=https://github.com/rbaindourov/powerbench-mcp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=robert
+Group=robert
+WorkingDirectory=/opt/powerbench-mcp
+
+# Grant read-only bypass for 0400 root:root Intel RAPL energy_uj sysfs counters
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+NoNewPrivileges=true
+
+# Harden filesystem access while preserving config & JSONL audit log paths
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+ReadWritePaths=/home/robert/.local/state/powerbench-mcp
+
+Environment=PYTHONUNBUFFERED=1
+Environment=POWERBENCH_CONFIG=/etc/powerbench-mcp/facility.yaml
+Environment=POWERBENCH_AUDIT_LOG=/home/robert/.local/state/powerbench-mcp/audit.jsonl
+
+ExecStart=/opt/powerbench-mcp/.venv/bin/powerbench-mcp \
+  --config /etc/powerbench-mcp/facility.yaml \
+  --metrics-host 0.0.0.0 \
+  --metrics-port 9199 \
+  --transport streamable-http \
+  --host 0.0.0.0 \
+  --port 9198
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=powerbench-mcp
+
+[Install]
+WantedBy=multi-user.target
